@@ -118,4 +118,47 @@ describe("CollectorPipeline", () => {
       observedRepositories: 3,
     });
   });
+
+  test("saves a complete snapshot without ranking when interval is under 20 hours", async () => {
+    const dataSource: GitRepoDataSource = {
+      async discover() {
+        return {
+          popular: [{ ...previous.repositories[0]!, stars: 12 }],
+          active: [],
+          requestsUsed: 1,
+          complete: true,
+          errors: [],
+        };
+      },
+      async observe() {
+        return {
+          repositories: [{ ...previous.repositories[1]!, stars: 22 }],
+          requestsUsed: 1,
+          complete: true,
+          errors: [],
+        };
+      },
+    };
+
+    const result = await collectPlatform({
+      dataSource,
+      previous: {
+        ...previous,
+        observedAt: "2026-12-15T21:38:15.000Z",
+      },
+      platform: "gitlab",
+      cohortId: "gitlab-default-v1",
+      observedAt: "2026-12-16T13:27:10.000Z",
+      requestBudget: 10,
+      maxCarryOver: 5,
+    });
+
+    expect(result.snapshot.complete).toBe(true);
+    expect(result.ranking).toBeNull();
+    expect(result.manifest).toMatchObject({
+      status: "complete",
+      observedRepositories: 2,
+      errors: [],
+    });
+  });
 });

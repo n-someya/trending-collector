@@ -1,5 +1,5 @@
 import { planCohort } from "../domain/cohort-policy";
-import { analyzeTrend } from "../domain/trend-analyzer";
+import { analyzeTrend, canAnalyzeTrend } from "../domain/trend-analyzer";
 import type {
   Platform,
   RepositoryObservation,
@@ -108,18 +108,12 @@ export async function collectPlatform(
     repositories,
   };
 
-  // 5) ランキング: 両側が complete かつ同一 platform/cohort のときのみ。
+  // 5) ランキング: 両側が complete・同一 platform/cohort・観測間隔 20 時間以上のときのみ。
   //    星デルタは両スナップショットに存在するリポジトリだけ。
   //    新規 discovery は基準観測ができるまで順位付けしない。
-  const compatiblePrevious =
-    input.previous?.complete &&
-    input.previous.platform === input.platform &&
-    input.previous.cohortId === input.cohortId
-      ? input.previous
-      : null;
   const ranking =
-    compatiblePrevious && snapshot.complete
-      ? analyzeTrend(compatiblePrevious, snapshot)
+    input.previous && canAnalyzeTrend(input.previous, snapshot)
+      ? analyzeTrend(input.previous, snapshot)
       : null;
 
   return {

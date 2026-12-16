@@ -4,6 +4,28 @@ const HOURS_PER_DAY = 24;
 const MIN_DAILY_HOURS = 20;
 const MAX_DAILY_HOURS = 36;
 
+export function canAnalyzeTrend(
+  previous: Snapshot,
+  current: Snapshot,
+): boolean {
+  if (!previous.complete || !current.complete) {
+    return false;
+  }
+  if (
+    previous.platform !== current.platform ||
+    previous.cohortId !== current.cohortId
+  ) {
+    return false;
+  }
+  const observationIntervalHours =
+    (Date.parse(current.observedAt) - Date.parse(previous.observedAt)) /
+    (60 * 60 * 1_000);
+  return (
+    Number.isFinite(observationIntervalHours) &&
+    observationIntervalHours >= MIN_DAILY_HOURS
+  );
+}
+
 export function analyzeTrend(
   previous: Snapshot,
   current: Snapshot,
